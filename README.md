@@ -1,42 +1,25 @@
 # HacknPlan Feedback
 
-App Android para apuntar feedback durante un playtest y convertirlo en tareas de HacknPlan.
+Android app to jot down feedback during a playtest and turn it into HacknPlan tasks.
 
-## Instalar la app
+## Install
 
-Hace falta Android 8 o superior.
+Requires Android 8 or later.
 
-1. Desde el móvil, entra en GitHub con tu cuenta y descarga el `.apk` de la
-   [última versión](https://github.com/Sejusa/Hacknplan-Automization/releases/latest). El repositorio es privado:
-   si ves un error 404, pide acceso.
-2. Abre el archivo descargado. Android te pedirá permiso para instalar apps desconocidas: acéptalo.
-3. En la web de HacknPlan, crea tu propia API key en **tu avatar > Settings > API > Create**, con los permisos
-   *Projects Read*, *Work Items Read* y *Work Items Write*. Cópiala en ese momento, porque solo se enseña una vez.
-4. Pégala en la app y elige proyecto, tablero y categoría.
+1. On your phone, sign in to GitHub and download the `.apk` from the
+   [latest release](https://github.com/Sejusa/Hacknplan-Automization/releases/latest). The repository is private: if you
+   get a 404 error, ask for access.
+2. Open the downloaded file. Android will ask for permission to install unknown apps: allow it.
+3. On the HacknPlan website, create your own API key under **your avatar > Settings > API > Create**, with the
+   *Projects Read*, *Work Items Read* and *Work Items Write* scopes. Copy it right away: it is only shown once.
+4. Paste it into the app and choose a project, a board and a category.
 
-El proyecto de HacknPlan debe tener una etiqueta **Revisar** y una columna **Planned**. Si falta alguna, la app avisa.
+The HacknPlan project needs a tag named **Revisar** and a stage named **Planned**. The app warns you if either is missing.
 
-**Actualizar:** instala el `.apk` nuevo encima, sin desinstalar. Se conservan la sesión y los borradores.
+**Updating:** install the new `.apk` on top, without uninstalling. Your session and drafts are kept.
 
-## Tu API key
+## Your API key
 
-- Cada persona usa la suya. No está en el código ni en el `.apk`, y no hay que compartirla con nadie.
-- Se guarda cifrada en tu móvil, fuera de las copias de seguridad, y solo se envía por HTTPS a `api.hacknplan.com`.
-- Si pierdes el móvil, revócala en HacknPlan, en **Settings > API > Revoke**.
-
-## Desarrollo
-
-Clona el repositorio, abre la carpeta en Android Studio (2026.2.3 o posterior), espera a que sincronice y pulsa Run.
-
-Se trabaja con GitFlow: `main` solo tiene versiones estables y cada cambio sale de `develop` en su `feature/<nombre>`.
-
-Tests: `./gradlew testDebugUnitTest` y, solo con un emulador, `./gradlew connectedDebugAndroidTest`. En un móvil,
-este último desinstala la app al acabar y se pierden la sesión y los borradores.
-
-### Sacar una versión
-
-1. En `release/x.y.z`, sube `versionCode` y `versionName` en `app/build.gradle.kts`.
-2. Genera el `.apk` con `./gradlew assembleRelease`, siempre en el mismo PC: la firma sale de su archivo
-   `.android/debug.keystore`, en la carpeta del usuario. Con otra firma, todos tendrían que desinstalar la app.
-3. Fusiona en `main` y en `develop`, crea la etiqueta `vx.y.z` y adjunta a la release de GitHub
-   `app/build/outputs/apk/release/app-release.apk`.
+- Everyone uses their own. It is not in the code or in the `.apk`, and you should never share it.
+- It is stored encrypted on your phone, kept out of backups, and only sent over HTTPS to `api.hacknplan.com`.
+- If you lose your phone, revoke it in HacknPlan under **Settings > API > Revoke**.
