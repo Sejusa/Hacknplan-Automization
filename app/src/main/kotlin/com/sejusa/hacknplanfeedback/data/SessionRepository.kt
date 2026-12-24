@@ -70,9 +70,8 @@ class SessionRepository(
 
     /** Borra todo lo del usuario. No se puede cancelar a medias, aunque se cierre la pantalla. */
     suspend fun logout() = withContext(NonCancellable + Dispatchers.IO) {
-        cipher.deleteKey()
         notes.deleteAll()
         store.edit { it.clear() }
-        Unit
+        cipher.deleteKey()
     }
 }
