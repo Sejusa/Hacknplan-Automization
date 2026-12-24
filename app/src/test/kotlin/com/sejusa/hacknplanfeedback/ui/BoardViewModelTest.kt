@@ -4,6 +4,7 @@ import com.sejusa.hacknplanfeedback.FakeHacknPlan
 import com.sejusa.hacknplanfeedback.FakeStore
 import com.sejusa.hacknplanfeedback.FakeTask
 import com.sejusa.hacknplanfeedback.MY_GAME
+import com.sejusa.hacknplanfeedback.PROTOTYPE
 import com.sejusa.hacknplanfeedback.data.ProjectRepository
 import com.sejusa.hacknplanfeedback.data.Selection
 import com.sejusa.hacknplanfeedback.data.SessionState
@@ -21,6 +22,7 @@ import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -32,6 +34,7 @@ class BoardViewModelTest {
     private lateinit var viewModel: BoardViewModel
     private lateinit var sprint1: Selection
     private lateinit var sprint2: Selection
+    private lateinit var prototype: Selection
 
     @Before
     fun start() = runBlocking {
@@ -41,6 +44,8 @@ class BoardViewModelTest {
         val projects = ProjectRepository(FakeStore()).apply { select(session.api, MY_GAME) }
         sprint2 = projects.selection.first()!!
         sprint1 = sprint2.copy(board = sprint2.data.boards.single { it.name == "Sprint 1" })
+        projects.select(session.api, PROTOTYPE)
+        prototype = projects.selection.first()!!
         viewModel = BoardViewModel(session)
     }
 
@@ -66,6 +71,18 @@ class BoardViewModelTest {
         assertNull("no enseña las del tablero anterior mientras carga", viewModel.tasks)
         loaded()
         assertEquals(listOf("De otro sprint"), viewModel.tasks?.map { it.title })
+    }
+
+    @Test
+    fun `en un proyecto sin Planned no quedan a la vista las tareas del anterior`() = runBlocking {
+        hacknPlan.tasks += FakeTask(1, "Tarea")
+        viewModel.load(sprint2)
+        loaded()
+
+        viewModel.load(prototype)
+
+        assertNull(viewModel.tasks)
+        assertFalse(viewModel.loading)
     }
 
     @Test
