@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.sejusa.hacknplanfeedback.data.Selection
+import com.sejusa.hacknplanfeedback.data.Style
 
 /** Ajustes. También es la primera pantalla tras entrar, mientras no hay proyecto elegido. */
 @Composable
@@ -63,9 +64,17 @@ fun SettingsScreen(
         if (viewModel.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         ProjectList(viewModel, selection)
         selection?.data?.warnings?.forEach { Warning(it) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onChangeKey) { Text("Cambiar API key") }
-            OutlinedButton({ confirmingLogout = true }) { Text("Cerrar sesión") }
+        Text("Estilo", style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.selectableGroup()) {
+            Style.entries.forEach { style ->
+                ChoiceRow(style.label, selected = style == LocalStyle.current) { viewModel.select(style) }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onChangeKey, shape = buttonShape) { Text("Cambiar API key", style = choiceTextStyle) }
+            OutlinedButton({ confirmingLogout = true }, shape = buttonShape) {
+                Text("Cerrar sesión", style = choiceTextStyle)
+            }
         }
     }
 
@@ -94,21 +103,27 @@ private fun ProjectList(viewModel: SettingsViewModel, selection: Selection?) {
     if (viewModel.openProjects?.isEmpty() == true) Text("No participas en ningún proyecto abierto de HacknPlan.")
     Column(Modifier.selectableGroup()) {
         viewModel.openProjects?.forEach { project ->
-            val selected = project.id == selection?.data?.project?.id
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .selectable(selected, enabled = !viewModel.loading, role = Role.RadioButton) {
-                        viewModel.select(project)
-                    },
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected, onClick = null)
-                Text(project.name)
-            }
+            ChoiceRow(
+                project.name,
+                selected = project.id == selection?.data?.project?.id,
+                enabled = !viewModel.loading,
+            ) { viewModel.select(project) }
         }
+    }
+}
+
+@Composable
+private fun ChoiceRow(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected, enabled, Role.RadioButton, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected, onClick = null)
+        ChoiceText(text, selected)
     }
 }
 

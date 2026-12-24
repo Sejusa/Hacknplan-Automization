@@ -60,8 +60,9 @@ fun NoteScreen(
                 titleFocus.requestFocus()
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = buttonShape,
         ) {
-            Text("Enviar")
+            Text("Enviar", style = choiceTextStyle)
         }
     }
 }

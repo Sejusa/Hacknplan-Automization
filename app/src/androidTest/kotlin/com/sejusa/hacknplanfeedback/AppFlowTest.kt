@@ -11,17 +11,18 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sejusa.hacknplanfeedback.ui.AppContent
-import com.sejusa.hacknplanfeedback.ui.AppTheme
 import java.io.File
 import java.util.UUID
 import mockwebserver3.MockWebServer
@@ -49,7 +50,7 @@ class AppFlowTest {
         server.dispatcher = hacknPlan
         server.start()
         val container = AppContainer(context, server.url("/").toString(), dir)
-        compose.setContent { AppTheme { AppContent(container) } }
+        compose.setContent { AppContent(container) }
     }
 
     @After
@@ -135,6 +136,20 @@ class AppFlowTest {
         waitFor("Enviadas: 1.")
         compose.onNodeWithText("Borradores: 1").assertDoesNotExist()
         assertEquals("Sin respuesta", hacknPlan.tasks.single().title)
+    }
+
+    @Test
+    fun elEstiloElegidoSeConservaAlCerrarSesion() {
+        login()
+        compose.onNodeWithText("Roninraver").assertIsSelected()
+        compose.onNodeWithText("Sistema (colores del móvil)").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Sistema (colores del móvil)") and isSelected(), 10_000)
+        waitFor("Mi Juego")
+
+        compose.onNodeWithText("Cerrar sesión").performScrollTo().performClick()
+        compose.onAllNodesWithText("Cerrar sesión").onLast().performClick()
+        login()
+        compose.onNodeWithText("Sistema (colores del móvil)").assertIsSelected()
     }
 
     @Test

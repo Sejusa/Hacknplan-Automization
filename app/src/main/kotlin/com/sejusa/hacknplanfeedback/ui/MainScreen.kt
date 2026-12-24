@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +34,7 @@ import com.sejusa.hacknplanfeedback.AppContainer
 import com.sejusa.hacknplanfeedback.R
 import com.sejusa.hacknplanfeedback.data.Selection
 import com.sejusa.hacknplanfeedback.data.SessionState
+import com.sejusa.hacknplanfeedback.data.Style
 
 private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
     Note("Nueva nota", R.drawable.ic_note),
@@ -87,7 +91,8 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn, form: No
                                     Icon(painterResource(it.icon), null)
                                 }
                             },
-                            label = { Text(it.label) },
+                            label = { ChoiceText(it.label, selected = tab == it) },
+                            colors = tabColors(),
                         )
                     }
                 }
@@ -98,7 +103,7 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn, form: No
         val current = selection
         when {
             current == null || tab == Tab.Settings -> SettingsScreen(
-                viewModel { SettingsViewModel(session, container.sessions, container.projects) },
+                viewModel { SettingsViewModel(session, container.sessions, container.projects, container.styles) },
                 current,
                 draftCount = drafts.size,
                 onChangeKey = { changingKey = true },
@@ -109,4 +114,15 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn, form: No
             else -> NoteScreen(noteViewModel, current, snackbar, modifier)
         }
     }
+}
+
+/** En el estilo del juego la pestaña abierta la marca el tajo, no la píldora de Material. */
+@Composable
+private fun tabColors() = if (LocalStyle.current != Style.Roninraver) NavigationBarItemDefaults.colors() else {
+    val chosen = MaterialTheme.colorScheme.onSurface
+    NavigationBarItemDefaults.colors(
+        selectedIconColor = chosen,
+        selectedTextColor = chosen,
+        indicatorColor = Color.Transparent,
+    )
 }
