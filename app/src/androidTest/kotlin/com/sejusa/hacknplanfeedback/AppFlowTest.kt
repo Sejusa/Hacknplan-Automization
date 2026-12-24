@@ -1,6 +1,7 @@
 package com.sejusa.hacknplanfeedback
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,10 +15,7 @@ import com.sejusa.hacknplanfeedback.ui.AppContent
 import com.sejusa.hacknplanfeedback.ui.AppTheme
 import java.io.File
 import java.util.UUID
-import mockwebserver3.Dispatcher
-import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import mockwebserver3.RecordedRequest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -36,7 +34,7 @@ class AppFlowTest {
 
     @Before
     fun openApp() {
-        server.dispatcher = FakeHacknPlan
+        server.dispatcher = FakeHacknPlan()
         server.start()
         val container = AppContainer(context, server.url("/").toString(), dir)
         compose.setContent { AppTheme { AppContent(container) } }
@@ -49,6 +47,27 @@ class AppFlowTest {
     }
 
     private fun waitFor(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), 10_000)
+
+    private fun login() {
+        waitFor("API key")
+        compose.onNodeWithText("API key").performTextInput("buena")
+        compose.onNodeWithText("Entrar").performClick()
+        waitFor("Elige un proyecto")
+    }
+
+    @Test
+    fun elegirProyecto() {
+        login()
+        waitFor("Mi Juego")
+        compose.onNodeWithText("Juego antiguo").assertDoesNotExist()
+
+        compose.onNodeWithText("Prototipo").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("no existe la etiqueta «Revisar»", substring = true), 10_000)
+
+        compose.onNodeWithText("Mi Juego").performClick()
+        compose.waitUntilDoesNotExist(hasText("no existe la etiqueta «Revisar»", substring = true), 10_000)
+        compose.onNodeWithText("Mi Juego").assertIsSelected()
+    }
 
     @Test
     fun entrarYCerrarSesion() {
@@ -64,14 +83,5 @@ class AppFlowTest {
         compose.onNodeWithText("Cerrar sesión").performClick()
         compose.onAllNodesWithText("Cerrar sesión").onLast().performClick()
         waitFor("Entra con tu API key")
-    }
-}
-
-private object FakeHacknPlan : Dispatcher() {
-    override fun dispatch(request: RecordedRequest): MockResponse = when {
-        request.headers["Authorization"] == "ApiKey mala" -> MockResponse(code = 401)
-        request.url.encodedPath == "/v0/users/me" ->
-            MockResponse(body = """{"id":7,"username":"ana","name":"Ana","email":"a@example.invalid"}""")
-        else -> MockResponse(code = 404)
     }
 }
