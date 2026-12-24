@@ -1,0 +1,34 @@
+package com.sejusa.hacknplanfeedback
+
+import android.app.Application
+import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.emptyPreferences
+import com.sejusa.hacknplanfeedback.data.HACKNPLAN_URL
+import com.sejusa.hacknplanfeedback.data.KeyCipher
+import com.sejusa.hacknplanfeedback.data.SessionRepository
+import com.sejusa.hacknplanfeedback.data.createApi
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class App : Application() {
+    val container by lazy { AppContainer(this) }
+}
+
+/**
+ * Dependencias de la app. Todo se guarda en noBackupFilesDir, que Android nunca incluye en las copias de
+ * seguridad ni al pasar los datos a otro móvil.
+ */
+class AppContainer(context: Context, baseUrl: String = HACKNPLAN_URL, dir: File = context.noBackupFilesDir) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val store = PreferenceDataStoreFactory.create(
+        corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+        scope = scope,
+    ) { File(dir, "sesion.preferences_pb") }
+
+    val sessions = SessionRepository(store, KeyCipher(), scope) { key -> createApi(key, baseUrl) }
+}
