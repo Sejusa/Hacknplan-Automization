@@ -66,7 +66,7 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { if (tab != Tab.Note) SnackbarHost(snackbar) },
         bottomBar = {
             if (selection != null) {
                 NavigationBar {
@@ -85,7 +85,7 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()
         val current = selection
         if (current != null && tab == Tab.Note) {
-            NoteScreen(noteViewModel, current, modifier)
+            NoteScreen(noteViewModel, current, snackbar, modifier)
         } else {
             val settings = viewModel { SettingsViewModel(session, container.sessions, container.projects) }
             SettingsScreen(settings, current, modifier)
