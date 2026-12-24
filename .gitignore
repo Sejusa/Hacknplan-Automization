@@ -37,6 +37,7 @@ captures/
 # Instalables y claves de firma: nunca en el repositorio
 *.apk
 *.aab
+app/release/
 *.jks
 *.keystore
 keystore.properties
