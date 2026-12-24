@@ -1,7 +1,6 @@
 package com.sejusa.hacknplanfeedback.ui
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
@@ -19,6 +18,13 @@ import com.sejusa.hacknplanfeedback.data.Selection
 import com.sejusa.hacknplanfeedback.data.SessionState
 import com.sejusa.hacknplanfeedback.data.Tag
 import com.sejusa.hacknplanfeedback.data.errorOf
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(SavedStateHandleSaveableApi::class)
@@ -38,9 +44,25 @@ class NoteViewModel(
     var showMissing by mutableStateOf(false)
         private set
     var message by mutableStateOf<String?>(null)
-    var sending by mutableIntStateOf(0)
+    val pending: StateFlow<List<Note>> = notes.pending.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Notas que se están enviando ahora mismo. */
+    var sending by mutableStateOf(emptySet<Long>())
+        private set
+
+    /** Por qué falló el último envío de cada nota. */
+    var errors by mutableStateOf(emptyMap<Long, String>())
         private set
     private var saving = false
+
+    val formIsEmpty get() = title.isBlank() && description.isBlank()
+
+    init {
+        // El mismo id puede ser otra etiqueta en otro proyecto.
+        viewModelScope.launch {
+            projects.selection.map { it?.data?.project?.id }.distinctUntilChanged().drop(1).collect { tagIds = emptySet() }
+        }
+    }
 
     /** Si falla no pasa nada: se sigue con la copia guardada. */
     fun refreshProject() {
@@ -65,7 +87,8 @@ class NoteViewModel(
         val category = selection.category
         val data = selection.data
         showMissing = true
-        if (saving || title.isBlank() || board == null || category == null && data.categories.isNotEmpty()) return
+        if (saving || title.isBlank() || board == null) return
+        if (category == null && data.categories.isNotEmpty()) return
         if (description.isBlank() && data.project.moduleConfig.forceWorkItemDescription) return
 
         saving = true
@@ -89,17 +112,55 @@ class NoteViewModel(
                 showMissing = false
             }
             saving = false
-            if (message == null) deliver(noteId, data)
+            if (message != null) return@launch
+            var workItemId: Int? = null
+            val error = deliver(noteId) { workItemId = notes.send(noteId, session, data) }
+            message = if (error == null) "Tarea #$workItemId creada en Planned." else "$error La nota queda en borradores."
         }
     }
 
-    private suspend fun deliver(noteId: Long, data: ProjectData) {
-        sending++
-        val error = errorOf {
-            val workItemId = notes.send(noteId, session, data)
-            message = "Tarea #$workItemId creada en Planned."
+    /** Reintenta los borradores con los datos del proyecto recién descargados, por si han cambiado. */
+    fun retry() {
+        val drafts = pending.value.filter { it.id !in sending }
+        viewModelScope.launch {
+            var sent = 0
+            var lastError: String? = null
+            for ((projectId, group) in drafts.groupBy { it.projectId }) {
+                var data: ProjectData? = null
+                for (note in group) {
+                    val error = deliver(note.id) {
+                        val current = data ?: projects.load(session.api, projectId).also { data = it }
+                        notes.send(note.id, session, current)
+                    }
+                    if (error == null) sent++ else lastError = error
+                    // Si no se ha podido ni leer el proyecto, con las demás pasaría igual.
+                    if (data == null) break
+                }
+            }
+            message = if (lastError == null) "Enviadas: $sent." else "Enviadas: $sent de ${drafts.size}. $lastError"
         }
-        if (error != null) message = "$error La nota queda en borradores."
-        sending--
+    }
+
+    fun delete(note: Note) {
+        viewModelScope.launch { notes.delete(note) }
+    }
+
+    /** Devuelve al formulario una nota que HacknPlan ha rechazado. */
+    fun edit(note: Note) {
+        title = note.title
+        description = note.description
+        viewModelScope.launch {
+            tagIds = if (projects.selection.first()?.data?.project?.id == note.projectId) note.tagIds.toSet() else emptySet()
+            notes.delete(note)
+        }
+    }
+
+    /** Marca la nota como «enviándose» mientras dura [send]. Devuelve el error, o null si todo va bien. */
+    private suspend fun deliver(noteId: Long, send: suspend () -> Unit): String? {
+        sending += noteId
+        val error = errorOf(send)
+        errors = if (error == null) errors - noteId else errors + (noteId to error)
+        sending -= noteId
+        return error
     }
 }

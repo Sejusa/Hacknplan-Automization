@@ -2,6 +2,7 @@ package com.sejusa.hacknplanfeedback.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,13 @@ import com.sejusa.hacknplanfeedback.data.Selection
 
 /** Ajustes. También es la primera pantalla tras entrar, mientras no hay proyecto elegido. */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, selection: Selection?, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    selection: Selection?,
+    draftCount: Int,
+    onChangeKey: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var confirmingLogout by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -45,7 +52,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, selection: Selection?, modifier
     ) {
         Column {
             Text("Has entrado como", style = MaterialTheme.typography.labelLarge)
-            Text(viewModel.user.name.ifBlank { viewModel.user.username }, style = MaterialTheme.typography.titleLarge)
+            Text(viewModel.user.displayName, style = MaterialTheme.typography.titleLarge)
         }
         Text(
             if (selection == null) "Elige un proyecto" else "Proyecto",
@@ -54,14 +61,22 @@ fun SettingsScreen(viewModel: SettingsViewModel, selection: Selection?, modifier
         if (viewModel.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         ProjectList(viewModel, selection)
         selection?.data?.warnings?.forEach { Warning(it) }
-        OutlinedButton({ confirmingLogout = true }) { Text("Cerrar sesión") }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onChangeKey) { Text("Cambiar API key") }
+            OutlinedButton({ confirmingLogout = true }) { Text("Cerrar sesión") }
+        }
     }
 
     if (confirmingLogout) {
         AlertDialog(
             onDismissRequest = { confirmingLogout = false },
             title = { Text("¿Cerrar sesión?") },
-            text = { Text("Se borrarán de este móvil tu API key, tus borradores y los datos guardados.") },
+            text = {
+                Text(
+                    "Se borrarán de este móvil tu API key y los datos guardados." +
+                        if (draftCount > 0) " También los borradores sin enviar: $draftCount." else "",
+                )
+            },
             confirmButton = { TextButton(viewModel::logout) { Text("Cerrar sesión") } },
             dismissButton = { TextButton({ confirmingLogout = false }) { Text("Cancelar") } },
         )

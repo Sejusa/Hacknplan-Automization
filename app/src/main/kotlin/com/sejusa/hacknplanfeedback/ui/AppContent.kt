@@ -22,7 +22,7 @@ fun AppContent(container: AppContainer) {
         when (val current = session) {
             SessionState.Loading -> {}
             SessionState.LoggedOut -> LoginScreen(viewModel { LoginViewModel(container.sessions) })
-            is SessionState.LoggedIn -> key(current) {
+            is SessionState.LoggedIn -> key(current.id) {
                 // Estos ViewModel duran lo que la sesión: al cerrarla no queda nada de ella en memoria.
                 CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
                     MainScreen(container, current)

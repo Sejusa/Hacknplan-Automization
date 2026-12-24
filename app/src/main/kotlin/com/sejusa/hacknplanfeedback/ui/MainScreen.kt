@@ -5,6 +5,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sejusa.hacknplanfeedback.AppContainer
@@ -50,6 +53,12 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
 
     var tab by rememberSaveable { mutableStateOf(Tab.Note) }
     BackHandler(tab != Tab.Note) { tab = Tab.Note }
+    var changingKey by rememberSaveable { mutableStateOf(false) }
+    if (changingKey) {
+        BackHandler { changingKey = false }
+        LoginScreen(viewModel { LoginViewModel(container.sessions) })
+        return
+    }
 
     val noteViewModel = viewModel {
         NoteViewModel(session, container.projects, container.notes, createSavedStateHandle())
@@ -58,6 +67,7 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
         noteViewModel.refreshProject()
         onStopOrDispose {}
     }
+    val drafts by noteViewModel.pending.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(noteViewModel.message) {
         noteViewModel.message?.let {
@@ -75,7 +85,11 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
                         NavigationBarItem(
                             selected = tab == it,
                             onClick = { tab = it },
-                            icon = { Icon(painterResource(it.icon), null) },
+                            icon = {
+                                BadgedBox({ if (it == Tab.Note && drafts.isNotEmpty()) Badge { Text("${drafts.size}") } }) {
+                                    Icon(painterResource(it.icon), null)
+                                }
+                            },
                             label = { Text(it.label) },
                         )
                     }
@@ -89,6 +103,8 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
             current == null || tab == Tab.Settings -> SettingsScreen(
                 viewModel { SettingsViewModel(session, container.sessions, container.projects) },
                 current,
+                draftCount = drafts.size,
+                onChangeKey = { changingKey = true },
                 modifier,
             )
             tab == Tab.Board ->

@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sejusa.hacknplanfeedback.data.Selection
 
 @Composable
@@ -53,7 +54,7 @@ fun NoteScreen(
             // Aquí y no en el Scaffold: así se ve por encima del teclado y no tapa el botón de enviar.
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
-        if (viewModel.sending > 0) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (viewModel.sending.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
         Button(
             onClick = {
                 viewModel.send(selection)
@@ -124,6 +125,9 @@ private fun NoteForm(viewModel: NoteViewModel, selection: Selection, titleFocus:
                 TagChip(tag, selected = tag.tagId in viewModel.tagIds) { viewModel.toggle(tag) }
             }
         }
+        val pending by viewModel.pending.collectAsStateWithLifecycle()
+        val drafts = pending.filter { it.id !in viewModel.sending }
+        if (drafts.isNotEmpty()) DraftList(viewModel, drafts)
     }
 }
 
