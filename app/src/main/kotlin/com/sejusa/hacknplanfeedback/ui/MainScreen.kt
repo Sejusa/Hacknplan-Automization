@@ -32,6 +32,7 @@ import com.sejusa.hacknplanfeedback.data.SessionState
 
 private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
     Note("Nueva nota", R.drawable.ic_note),
+    Board("Tablero", R.drawable.ic_board),
     Settings("Ajustes", R.drawable.ic_settings),
 }
 
@@ -84,11 +85,15 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
     ) { padding ->
         val modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()
         val current = selection
-        if (current != null && tab == Tab.Note) {
-            NoteScreen(noteViewModel, current, snackbar, modifier)
-        } else {
-            val settings = viewModel { SettingsViewModel(session, container.sessions, container.projects) }
-            SettingsScreen(settings, current, modifier)
+        when {
+            current == null || tab == Tab.Settings -> SettingsScreen(
+                viewModel { SettingsViewModel(session, container.sessions, container.projects) },
+                current,
+                modifier,
+            )
+            tab == Tab.Board ->
+                BoardScreen(viewModel { BoardViewModel(session) }, current, noteViewModel::selectBoard, modifier)
+            else -> NoteScreen(noteViewModel, current, snackbar, modifier)
         }
     }
 }
