@@ -17,6 +17,7 @@ import java.io.File
 import java.util.UUID
 import mockwebserver3.MockWebServer
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -30,11 +31,12 @@ class AppFlowTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val dir = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdirs() }
+    private val hacknPlan = FakeHacknPlan()
     private val server = MockWebServer()
 
     @Before
     fun openApp() {
-        server.dispatcher = FakeHacknPlan()
+        server.dispatcher = hacknPlan
         server.start()
         val container = AppContainer(context, server.url("/").toString(), dir)
         compose.setContent { AppTheme { AppContent(container) } }
@@ -64,9 +66,30 @@ class AppFlowTest {
         compose.onNodeWithText("Prototipo").performClick()
         compose.waitUntilAtLeastOneExists(hasText("no existe la etiqueta «Revisar»", substring = true), 10_000)
 
+        compose.onNodeWithText("Ajustes").performClick()
+        waitFor("Mi Juego")
         compose.onNodeWithText("Mi Juego").performClick()
         compose.waitUntilDoesNotExist(hasText("no existe la etiqueta «Revisar»", substring = true), 10_000)
         compose.onNodeWithText("Mi Juego").assertIsSelected()
+    }
+
+    @Test
+    fun apuntarUnaNota() {
+        login()
+        waitFor("Mi Juego")
+        compose.onNodeWithText("Mi Juego").performClick()
+        waitFor("Sprint 2")
+
+        compose.onNodeWithText("Categoría").performClick()
+        compose.onNodeWithText("Programming").performClick()
+        compose.onNodeWithText("Título").performTextInput("El salto atraviesa paredes")
+        compose.onNodeWithText("Bug").performClick()
+        compose.onNodeWithText("Enviar").performClick()
+
+        waitFor("Tarea #1 creada en Planned.")
+        assertEquals("El salto atraviesa paredes", hacknPlan.tasks.single().title)
+        assertEquals(listOf(10, 12), hacknPlan.tasks.single().tagIds)
+        compose.onNodeWithText("El salto atraviesa paredes").assertDoesNotExist()
     }
 
     @Test
