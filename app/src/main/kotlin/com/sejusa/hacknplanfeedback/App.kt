@@ -5,8 +5,11 @@ import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.room.Room
 import com.sejusa.hacknplanfeedback.data.HACKNPLAN_URL
 import com.sejusa.hacknplanfeedback.data.KeyCipher
+import com.sejusa.hacknplanfeedback.data.NoteDatabase
+import com.sejusa.hacknplanfeedback.data.NoteRepository
 import com.sejusa.hacknplanfeedback.data.ProjectRepository
 import com.sejusa.hacknplanfeedback.data.SessionRepository
 import com.sejusa.hacknplanfeedback.data.createApi
@@ -31,6 +34,10 @@ class AppContainer(context: Context, baseUrl: String = HACKNPLAN_URL, dir: File 
         scope = scope,
     ) { File(dir, "sesion.preferences_pb") }
 
-    val sessions = SessionRepository(store, KeyCipher(), scope) { key -> createApi(key, baseUrl) }
+    private val database =
+        Room.databaseBuilder(context, NoteDatabase::class.java, File(dir, "notas.db").path).build()
+
+    val sessions = SessionRepository(store, KeyCipher(), database.notes(), scope) { key -> createApi(key, baseUrl) }
     val projects = ProjectRepository(store)
+    val notes = NoteRepository(database.notes())
 }

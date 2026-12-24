@@ -1,12 +1,16 @@
 package com.sejusa.hacknplanfeedback.data
 
+import java.time.DateTimeException
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
 
 private const val REVIEW_TAG = "Revisar"
 private const val PLANNED_STAGE = "Planned"
 
 @Serializable
-data class User(val id: Int, val username: String, val name: String = "")
+data class User(val id: Int, val username: String = "", val name: String = "")
 
 @Serializable
 data class Project(
@@ -41,6 +45,43 @@ data class Category(val categoryId: Int, val name: String)
 @Serializable
 data class ImportanceLevel(val importanceLevelId: Int, val isDefault: Boolean = false)
 
+/** El contrato no admite la columna al crear la tarea: hay que cambiarla después, con [StageChange]. */
+@Serializable
+data class NewWorkItem(
+    val title: String,
+    val description: String,
+    val isStory: Boolean,
+    val categoryId: Int?,
+    val estimatedCost: Int,
+    val importanceLevelId: Int,
+    val boardId: Int,
+    val tagIds: List<Int>,
+)
+
+@Serializable
+data class StageChange(val stageId: Int)
+
+@Serializable
+data class WorkItem(
+    val workItemId: Int,
+    val title: String = "",
+    val description: String = "",
+    val stage: Stage? = null,
+    val user: User? = null,
+    val creationDate: String? = null,
+) {
+    /** HacknPlan da las fechas en UTC. Null si no la da o no se entiende. */
+    val createdAt: Instant?
+        get() = try {
+            creationDate?.let { DateTimeFormatter.ISO_DATE_TIME.withZone(ZoneOffset.UTC).parse(it, Instant::from) }
+        } catch (_: DateTimeException) {
+            null
+        }
+}
+
+@Serializable
+data class WorkItemPage(val totalCount: Int, val items: List<WorkItem>)
+
 /** Lo que hace falta para escribir notas en un proyecto. Se guarda entero para poder usarlo sin conexión. */
 @Serializable
 data class ProjectData(
@@ -59,6 +100,7 @@ data class ProjectData(
         get() = buildList {
             if (reviewTag == null) add("En «${project.name}» no existe la etiqueta «$REVIEW_TAG». Créala en HacknPlan.")
             if (plannedStage == null) add("En «${project.name}» no existe la columna «$PLANNED_STAGE». Créala en HacknPlan.")
+            if (boards.isEmpty()) add("«${project.name}» no tiene ningún tablero abierto.")
             val unsupported = with(project.moduleConfig) {
                 listOfNotNull(
                     "elemento de diseño".takeIf { forceWorkItemDesignElement },

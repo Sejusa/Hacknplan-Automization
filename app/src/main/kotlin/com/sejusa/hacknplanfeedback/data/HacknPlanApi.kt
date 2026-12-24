@@ -8,8 +8,12 @@ import okhttp3.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.create
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 const val HACKNPLAN_URL = "https://api.hacknplan.com/"
 
@@ -36,6 +40,20 @@ interface HacknPlanApi {
 
     @GET("v0/projects/{projectId}/importancelevels")
     suspend fun importanceLevels(@Path("projectId") projectId: Int): List<ImportanceLevel>
+
+    /** De la más nueva a la más antigua. HacknPlan devuelve como mucho 100 por página. */
+    @GET("v0/projects/{projectId}/workitems?sortField=id&sortMode=desc&limit=100")
+    suspend fun workItems(@Path("projectId") projectId: Int, @Query("offset") offset: Int): WorkItemPage
+
+    @POST("v0/projects/{projectId}/workitems")
+    suspend fun createWorkItem(@Path("projectId") projectId: Int, @Body workItem: NewWorkItem): WorkItem
+
+    @PATCH("v0/projects/{projectId}/workitems/{workItemId}")
+    suspend fun moveToStage(
+        @Path("projectId") projectId: Int,
+        @Path("workItemId") workItemId: Int,
+        @Body stage: StageChange,
+    )
 }
 
 internal val json = Json {
@@ -53,9 +71,11 @@ fun createApi(key: String, baseUrl: String = HACKNPLAN_URL): HacknPlanApi {
         }
         .addInterceptor(::waitForRateLimit)
         .build()
+    // Si se corta la conexión, OkHttp repite la petición por su cuenta. Con un POST eso duplicaría la tarea.
+    val createClient = client.newBuilder().retryOnConnectionFailure(false).build()
     return Retrofit.Builder()
         .baseUrl(baseUrl)
-        .client(client)
+        .callFactory { request -> (if (request.method == "POST") createClient else client).newCall(request) }
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
         .create()

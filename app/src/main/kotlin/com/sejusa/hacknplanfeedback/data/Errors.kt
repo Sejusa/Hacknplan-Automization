@@ -12,7 +12,9 @@ fun Throwable.userMessage(): String = when (this) {
     is UserError -> message.orEmpty()
     is HttpException -> when (code()) {
         401 -> "HacknPlan no acepta la API key. Comprueba que está completa y que no la has revocado."
+        400 -> "HacknPlan ha rechazado la nota. Puede que el proyecto exija algún campo que la app no envía."
         403 -> "A tu API key o a tu usuario le falta permiso para hacer esto en HacknPlan."
+        404 -> "HacknPlan ya no encuentra el proyecto, el tablero o alguna etiqueta de la nota."
         else -> "HacknPlan ha respondido con un error (${code()}). Inténtalo más tarde."
     }
     is IOException -> "No hay conexión con HacknPlan."
