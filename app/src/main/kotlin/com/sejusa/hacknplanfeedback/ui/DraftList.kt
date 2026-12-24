@@ -31,7 +31,7 @@ fun DraftList(viewModel: NoteViewModel, drafts: List<Note>) {
     }
     drafts.forEach { note ->
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
                 Text(note.title, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     if (note.workItemId != null) "Ya es la tarea #${note.workItemId}. Solo falta moverla a Planned."
@@ -40,7 +40,7 @@ fun DraftList(viewModel: NoteViewModel, drafts: List<Note>) {
                 )
                 Row(Modifier.align(Alignment.End)) {
                     if (note.canBeEdited) {
-                        TextButton({ viewModel.edit(note) }, enabled = viewModel.formIsEmpty) { Text("Corregir") }
+                        TextButton({ viewModel.edit(note) }, enabled = viewModel.form.isEmpty) { Text("Corregir") }
                     }
                     TextButton({ deleting = note }) { Text("Borrar") }
                 }

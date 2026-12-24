@@ -3,11 +3,8 @@ package com.sejusa.hacknplanfeedback.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
-import androidx.lifecycle.viewmodel.compose.saveable
 import com.sejusa.hacknplanfeedback.data.Board
 import com.sejusa.hacknplanfeedback.data.Category
 import com.sejusa.hacknplanfeedback.data.Note
@@ -27,19 +24,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-@OptIn(SavedStateHandleSaveableApi::class)
 class NoteViewModel(
     private val session: SessionState.LoggedIn,
     private val projects: ProjectRepository,
     private val notes: NoteRepository,
-    savedState: SavedStateHandle,
+    val form: NoteForm,
 ) : ViewModel() {
-    // En SavedState para no perder lo escrito si Android cierra la app mientras se está jugando.
-    var title by savedState.saveable { mutableStateOf("") }
-    var description by savedState.saveable { mutableStateOf("") }
-    var tagIds by savedState.saveable { mutableStateOf(emptySet<Int>()) }
-        private set
-
     /** Marca en rojo lo que falta por rellenar. Solo después de intentar enviar. */
     var showMissing by mutableStateOf(false)
         private set
@@ -55,12 +45,10 @@ class NoteViewModel(
         private set
     private var saving = false
 
-    val formIsEmpty get() = title.isBlank() && description.isBlank()
-
     init {
         // El mismo id puede ser otra etiqueta en otro proyecto.
         viewModelScope.launch {
-            projects.selection.map { it?.data?.project?.id }.distinctUntilChanged().drop(1).collect { tagIds = emptySet() }
+            projects.selection.map { it?.data?.project?.id }.distinctUntilChanged().drop(1).collect { form.tagIds = emptySet() }
         }
     }
 
@@ -78,7 +66,7 @@ class NoteViewModel(
     }
 
     fun toggle(tag: Tag) {
-        tagIds = if (tag.tagId in tagIds) tagIds - tag.tagId else tagIds + tag.tagId
+        form.tagIds = if (tag.tagId in form.tagIds) form.tagIds - tag.tagId else form.tagIds + tag.tagId
     }
 
     /** Guarda la nota en el móvil, deja el formulario listo para la siguiente y la envía. */
@@ -87,9 +75,9 @@ class NoteViewModel(
         val category = selection.category
         val data = selection.data
         showMissing = true
-        if (saving || title.isBlank() || board == null) return
+        if (saving || form.title.isBlank() || board == null) return
         if (category == null && data.categories.isNotEmpty()) return
-        if (description.isBlank() && data.project.moduleConfig.forceWorkItemDescription) return
+        if (form.description.isBlank() && data.project.moduleConfig.forceWorkItemDescription) return
 
         saving = true
         viewModelScope.launch {
@@ -101,14 +89,12 @@ class NoteViewModel(
                         boardId = board.boardId,
                         categoryId = category?.categoryId,
                         // Las que se hayan borrado en HacknPlan mientras se escribía ya no valen.
-                        tagIds = data.tags.map { it.tagId }.filter { it in tagIds },
-                        title = title.trim(),
-                        description = description.trim(),
+                        tagIds = data.tags.map { it.tagId }.filter { it in form.tagIds },
+                        title = form.title.trim(),
+                        description = form.description.trim(),
                     ),
                 )
-                title = ""
-                description = ""
-                tagIds = emptySet()
+                form.clear()
                 showMissing = false
             }
             saving = false
@@ -147,10 +133,11 @@ class NoteViewModel(
 
     /** Devuelve al formulario una nota que HacknPlan ha rechazado. */
     fun edit(note: Note) {
-        title = note.title
-        description = note.description
+        form.title = note.title
+        form.description = note.description
         viewModelScope.launch {
-            tagIds = if (projects.selection.first()?.data?.project?.id == note.projectId) note.tagIds.toSet() else emptySet()
+            val sameProject = projects.selection.first()?.data?.project?.id == note.projectId
+            form.tagIds = if (sameProject) note.tagIds.toSet() else emptySet()
             notes.delete(note)
         }
     }

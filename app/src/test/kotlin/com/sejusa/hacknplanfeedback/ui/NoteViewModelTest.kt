@@ -36,6 +36,7 @@ class NoteViewModelTest {
     private val hacknPlan = FakeHacknPlan()
     private val server = MockWebServer().apply { dispatcher = hacknPlan }
     private val dao = FakeNoteDao()
+    private val form = NoteForm(SavedStateHandle())
     private lateinit var projects: ProjectRepository
     private lateinit var session: SessionState.LoggedIn
     private lateinit var viewModel: NoteViewModel
@@ -49,7 +50,7 @@ class NoteViewModelTest {
         projects = ProjectRepository(FakeStore())
         projects.select(session.api, MY_GAME)
         selection = projects.selection.first()!!
-        viewModel = NoteViewModel(session, projects, NoteRepository(dao), SavedStateHandle())
+        viewModel = NoteViewModel(session, projects, NoteRepository(dao), form)
     }
 
     @After
@@ -64,7 +65,7 @@ class NoteViewModelTest {
     }
 
     private fun writeNote(title: String = " Salto roto ") {
-        viewModel.title = title
+        form.title = title
         viewModel.toggle(selection.data.tags.single { it.name == "Bug" })
     }
 
@@ -80,8 +81,8 @@ class NoteViewModelTest {
         assertEquals("Tarea #1 creada en Planned.", message())
         assertEquals(listOf(10, 12), hacknPlan.tasks.single().tagIds)
         assertEquals("Salto roto", hacknPlan.tasks.single().title)
-        assertEquals("", viewModel.title)
-        assertTrue(viewModel.tagIds.isEmpty())
+        assertEquals("", form.title)
+        assertTrue(form.tagIds.isEmpty())
     }
 
     @Test
@@ -124,8 +125,8 @@ class NoteViewModelTest {
 
         viewModel.edit(dao.notes.values.single())
 
-        assertEquals("Salto roto", viewModel.title)
-        assertEquals(setOf(10), viewModel.tagIds)
+        assertEquals("Salto roto", form.title)
+        assertEquals(setOf(10), form.tagIds)
         assertTrue(dao.notes.isEmpty())
     }
 
@@ -135,8 +136,8 @@ class NoteViewModelTest {
 
         projects.select(session.api, PROTOTYPE)
 
-        assertTrue(viewModel.tagIds.isEmpty())
-        assertEquals(" Salto roto ", viewModel.title)
+        assertTrue(form.tagIds.isEmpty())
+        assertEquals(" Salto roto ", form.title)
     }
 
     @Test
@@ -146,7 +147,7 @@ class NoteViewModelTest {
         viewModel.send(selection)
 
         assertTrue(viewModel.showMissing)
-        assertEquals(" Salto roto ", viewModel.title)
+        assertEquals(" Salto roto ", form.title)
         assertTrue(dao.notes.isEmpty())
     }
 }

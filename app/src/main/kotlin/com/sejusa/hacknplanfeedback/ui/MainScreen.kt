@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sejusa.hacknplanfeedback.AppContainer
 import com.sejusa.hacknplanfeedback.R
@@ -40,7 +39,7 @@ private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
 }
 
 @Composable
-fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
+fun MainScreen(container: AppContainer, session: SessionState.LoggedIn, form: NoteForm) {
     // Hasta leer del disco no se sabe si hay proyecto: sin esto parpadearía la pantalla de elegirlo.
     var loaded by remember { mutableStateOf(false) }
     val selection by produceState<Selection?>(null) {
@@ -60,9 +59,7 @@ fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
         return
     }
 
-    val noteViewModel = viewModel {
-        NoteViewModel(session, container.projects, container.notes, createSavedStateHandle())
-    }
+    val noteViewModel = viewModel { NoteViewModel(session, container.projects, container.notes, form) }
     LifecycleStartEffect(Unit) {
         noteViewModel.refreshProject()
         onStopOrDispose {}
