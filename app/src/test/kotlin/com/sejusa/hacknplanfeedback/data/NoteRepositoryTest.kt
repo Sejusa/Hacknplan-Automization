@@ -16,6 +16,7 @@ import kotlinx.serialization.json.Json
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -135,6 +136,20 @@ class NoteRepositoryTest {
         notes.send(id, session, data)
 
         assertEquals("sin buscar antes", listOf("POST workitems", "POST workitems"), sent())
+    }
+
+    @Test
+    fun `solo se puede corregir una nota si es seguro que no existe como tarea`() = runBlocking {
+        val id = addNote()
+        assertTrue(dao.notes.getValue(id).canBeEdited)
+
+        hacknPlan.onCreate = OnCreate.NeverArrives
+        assertNotNull(errorOf { notes.send(id, session, data) })
+        assertFalse("puede que se haya creado", dao.notes.getValue(id).canBeEdited)
+
+        hacknPlan.onCreate = OnCreate.Reject
+        assertNotNull(errorOf { notes.send(id, session, data) })
+        assertTrue("se ha buscado y no está, y HacknPlan la rechaza", dao.notes.getValue(id).canBeEdited)
     }
 
     @Test

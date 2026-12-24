@@ -2,6 +2,7 @@ package com.sejusa.hacknplanfeedback.data
 
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.sync.Mutex
@@ -14,7 +15,13 @@ private val CLOCK_MARGIN = Duration.ofMinutes(10)
 class NoteRepository(private val dao: NoteDao) {
     private val sending = Mutex()
 
+    /** Notas sin enviar, en el orden en que se escribieron. */
+    val pending: Flow<List<Note>> = dao.all()
+
     suspend fun add(note: Note): Long = dao.insert(note)
+
+    /** Si la nota se está enviando, espera a que acabe. */
+    suspend fun delete(note: Note) = sending.withLock { dao.delete(note) }
 
     /**
      * Crea la tarea en HacknPlan, la deja en Planned y borra la nota del móvil. Devuelve el número de la tarea, o null
@@ -62,8 +69,8 @@ class NoteRepository(private val dao: NoteDao) {
         try {
             return api.createWorkItem(note.projectId, workItem)
         } catch (e: HttpException) {
-            // Con un 4xx es seguro que no se ha creado, así que este intento no deja ninguna duda.
-            if (e.code() in 400..499) dao.update(note)
+            // Con un 4xx es seguro que no se ha creado. Tampoco en envíos anteriores: se acaba de buscar.
+            if (e.code() in 400..499) dao.update(note.copy(attemptedAt = null))
             throw e
         }
     }

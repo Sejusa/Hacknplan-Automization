@@ -19,7 +19,8 @@ import kotlinx.coroutines.withContext
 sealed interface SessionState {
     data object Loading : SessionState
     data object LoggedOut : SessionState
-    class LoggedIn(val user: User, val api: HacknPlanApi) : SessionState
+    /** [id] cambia en cada inicio de sesión, pero no al reiniciar la app. */
+    class LoggedIn(val user: User, val api: HacknPlanApi, val id: Int = 0) : SessionState
 }
 
 private val API_KEY = stringPreferencesKey("api_key")
@@ -38,18 +39,25 @@ class SessionRepository(
         .map { (encryptedKey, user) ->
             val key = encryptedKey?.let(cipher::decrypt)
             if (key == null || user == null) SessionState.LoggedOut
-            else SessionState.LoggedIn(json.decodeFromString(user), createApi(key))
+            else SessionState.LoggedIn(json.decodeFromString(user), createApi(key), encryptedKey.hashCode())
         }
         .flowOn(Dispatchers.IO)
         .stateIn(scope, SharingStarted.Eagerly, SessionState.Loading)
 
-    /** Valida la key contra HacknPlan y guarda la sesión cifrada. Si es otro usuario, borra todo lo del anterior. */
+    /**
+     * Valida la key contra HacknPlan y guarda la sesión cifrada. También sirve para cambiar de key sin perder los
+     * borradores; para cambiar de usuario hay que cerrar antes la sesión, que es lo que los borra.
+     */
     suspend fun login(pastedKey: String) {
         val key = pastedKey.trim()
         if (key.isEmpty() || key.any { it !in '!'..'~' }) {
             throw UserError("Eso no parece una API key. Cópiala entera desde HacknPlan.")
         }
         val user = createApi(key).me()
+        val current = state.value
+        if (current is SessionState.LoggedIn && current.user.id != user.id) {
+            throw UserError("Esa API key es de ${user.displayName}. Para entrar con otro usuario, cierra antes la sesión.")
+        }
         val encryptedKey = withContext(Dispatchers.IO) { cipher.encrypt(key) }
         val sameUser = store.data.first()[USER]?.let { json.decodeFromString<User>(it).id } == user.id
         if (!sameUser) notes.deleteAll()

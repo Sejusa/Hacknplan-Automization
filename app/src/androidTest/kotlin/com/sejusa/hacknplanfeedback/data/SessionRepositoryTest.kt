@@ -64,11 +64,14 @@ class SessionRepositoryTest {
     fun laSesionSobreviveAlReinicioYLaKeyNoQuedaEnClaro() = runBlocking {
         sessions.login("  $KEY\n")
         assertEquals("Ana", sessions.loggedIn().user.name)
+        val sessionId = sessions.loggedIn().id
         assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains(KEY))
 
         job.cancelAndJoin()
         val restarted = Job()
-        assertEquals("Ana", repository(restarted).loggedIn().user.name)
+        val again = repository(restarted).loggedIn()
+        assertEquals("Ana", again.user.name)
+        assertEquals("el id no cambia al reiniciar", sessionId, again.id)
         restarted.cancelAndJoin()
     }
 
@@ -96,17 +99,44 @@ class SessionRepositoryTest {
     }
 
     @Test
-    fun cambiarDeKeyConservaLosBorradoresPeroCambiarDeUsuarioNo() = runBlocking {
+    fun cambiarDeKeyConservaLosBorradoresYNoDejaCambiarDeUsuario() = runBlocking {
         sessions.login(KEY)
+        val before = sessions.loggedIn()
         val noteId = notes.insert(note)
 
         sessions.login("$KEY-nueva")
-        assertNotNull(notes.get(noteId))
+        sessions.state.first { it is SessionState.LoggedIn && it.id != before.id }
+        assertEquals(
+            "Esa API key es de Leo. Para entrar con otro usuario, cierra antes la sesión.",
+            errorOf { sessions.login("de-otro") },
+        )
 
-        sessions.login("de-otro")
+        assertEquals("Ana", sessions.loggedIn().user.name)
+        assertNotNull(notes.get(noteId))
+    }
+
+    @Test
+    fun siLaKeyGuardadaYaNoSeDescifraSoloElMismoUsuarioRecuperaSusBorradores() = runBlocking {
+        sessions.login(KEY)
+        sessions.loggedIn()
+        val noteId = notes.insert(note)
+        job.cancelAndJoin()
+        KeyCipher().deleteKey()
+
+        val restarted = Job()
+        val again = repository(restarted)
+        assertEquals(SessionState.LoggedOut, again.settled())
+        again.login(KEY)
+        assertNotNull(notes.get(noteId))
+        restarted.cancelAndJoin()
+        KeyCipher().deleteKey()
+
+        val other = Job()
+        val byLeo = repository(other)
+        assertEquals(SessionState.LoggedOut, byLeo.settled())
+        byLeo.login("de-otro")
         assertNull(notes.get(noteId))
-        sessions.state.first { it is SessionState.LoggedIn && it.user.name == "Leo" }
-        Unit
+        other.cancelAndJoin()
     }
 
     @Test
