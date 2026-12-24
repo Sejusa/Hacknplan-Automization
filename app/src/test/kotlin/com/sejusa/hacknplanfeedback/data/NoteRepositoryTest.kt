@@ -126,6 +126,18 @@ class NoteRepositoryTest {
     }
 
     @Test
+    fun `dos notas con el mismo texto son dos tareas`() = runBlocking {
+        notes.send(addNote(), session, data)
+        hacknPlan.onCreate = OnCreate.NeverArrives
+        val second = addNote()
+        assertNotNull(errorOf { notes.send(second, session, data) })
+
+        hacknPlan.onCreate = OnCreate.Create
+        assertEquals(2, notes.send(second, session, data))
+        assertEquals(2, hacknPlan.tasks.size)
+    }
+
+    @Test
     fun `un rechazo conserva la nota y no deja dudas de si se creo`() = runBlocking {
         hacknPlan.onCreate = OnCreate.Reject
         val id = addNote()

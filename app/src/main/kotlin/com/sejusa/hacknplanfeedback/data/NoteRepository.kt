@@ -15,6 +15,9 @@ private val CLOCK_MARGIN = Duration.ofMinutes(10)
 class NoteRepository(private val dao: NoteDao) {
     private val sending = Mutex()
 
+    /** Tareas que ya son de alguna nota: así, dos notas con el mismo texto no se confunden al buscar. */
+    private val knownTasks = mutableSetOf<Int>()
+
     /** Notas sin enviar, en el orden en que se escribieron. */
     val pending: Flow<List<Note>> = dao.all()
 
@@ -44,6 +47,7 @@ class NoteRepository(private val dao: NoteDao) {
             stageId = item.stage?.stageId
             dao.update(note.copy(workItemId = workItemId))
         }
+        knownTasks += workItemId
         if (stageId != planned.stageId) {
             session.api.moveToStage(note.projectId, workItemId, StageChange(planned.stageId))
         }
@@ -82,7 +86,8 @@ class NoteRepository(private val dao: NoteDao) {
             .takeWhile { it.createdAt?.isBefore(oldest) != true }
             .firstOrNull {
                 val mine = it.user == null || it.user.id == session.user.id
-                mine && it.title.trim() == note.title && it.description.sameTextAs(note.description)
+                mine && it.workItemId !in knownTasks &&
+                    it.title.trim() == note.title && it.description.sameTextAs(note.description)
             }
     }
 
