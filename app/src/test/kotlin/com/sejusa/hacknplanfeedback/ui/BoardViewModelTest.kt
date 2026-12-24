@@ -86,6 +86,17 @@ class BoardViewModelTest {
     }
 
     @Test
+    fun `al pasar a un proyecto sin Planned no queda el error del anterior`() = runBlocking {
+        server.close()
+        viewModel.load(sprint2)
+        loaded()
+
+        viewModel.load(prototype)
+
+        assertNull(viewModel.error)
+    }
+
+    @Test
     fun `si falla al recargar avisa y conserva lo que habia`() = runBlocking {
         hacknPlan.tasks += FakeTask(1, "Tarea")
         viewModel.load(sprint2)

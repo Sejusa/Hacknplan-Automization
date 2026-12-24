@@ -37,6 +37,7 @@ class BoardViewModel(private val session: SessionState.LoggedIn) : ViewModel() {
         job?.cancel()
         if (boardId == null || stageId == null) {
             tasks = null
+            error = null
             loading = false
             return
         }
