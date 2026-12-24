@@ -3,6 +3,9 @@ package com.sejusa.hacknplanfeedback
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -28,6 +31,7 @@ class FakeTask(
     val userId: Int = 7,
     val createdAt: Instant = Instant.now(),
     var stageId: Int = 1,
+    val boardId: Int = 2,
     /** Cuerpo de la petición que la creó. */
     val request: JsonObject? = null,
 )
@@ -64,6 +68,7 @@ class FakeHacknPlan : Dispatcher() {
             title = body.getValue("title").jsonPrimitive.content,
             description = body.getValue("description").jsonPrimitive.content,
             stageId = firstStageId,
+            boardId = body.getValue("boardId").jsonPrimitive.int,
             request = body,
         )
         tasks += task
@@ -80,9 +85,12 @@ class FakeHacknPlan : Dispatcher() {
     private fun list(request: RecordedRequest): MockResponse {
         val offset = request.url.queryParameter("offset")!!.toInt()
         val limit = request.url.queryParameter("limit")!!.toInt()
-        val page = tasks.sortedByDescending { it.id }.drop(offset).take(limit)
+        val boardId = request.url.queryParameter("boardId")?.toInt()
+        val stageId = request.url.queryParameter("stageId")?.toInt()
+        val found = tasks.filter { (boardId ?: it.boardId) == it.boardId && (stageId ?: it.stageId) == it.stageId }
+        val page = found.sortedByDescending { it.id }.drop(offset).take(limit)
         val body = buildJsonObject {
-            put("totalCount", tasks.size)
+            put("totalCount", found.size)
             putJsonArray("items") { page.forEach { add(json(it)) } }
         }
         return ok(body.toString())
@@ -95,6 +103,8 @@ class FakeHacknPlan : Dispatcher() {
         put("description", task.description.ifEmpty { null })
         put("creationDate", task.createdAt.toString())
         putJsonObject("user") { put("id", task.userId) }
+        put("category", JsonNull)
+        put("tags", Json.parseToJsonElement(TAGS).jsonArray.filter { tag -> tag.id in task.tagIds }.let(::JsonArray))
         putJsonObject("stage") {
             put("stageId", task.stageId)
             put("name", if (task.stageId == 1) "Planned" else "In progress")
@@ -114,10 +124,7 @@ class FakeHacknPlan : Dispatcher() {
             """[{"projectId":1,"boardId":1,"name":"Sprint 1","isDefault":null},
             {"projectId":1,"boardId":2,"name":"Sprint 2","isDefault":true}]""",
         )
-        "projects/1/tags" -> ok(
-            """[{"tagId":10,"name":"Bug","color":"#E53935"},{"tagId":11,"name":"UI","color":"1E88E5"},
-            {"tagId":12,"name":"revisar","color":"#FDD835"},{"tagId":13,"name":"Sin color","color":null}]""",
-        )
+        "projects/1/tags" -> ok(TAGS)
         "projects/1/stages" -> ok(
             """[{"stageId":1,"name":"Planned","status":"created"},{"stageId":2,"name":"In progress"}]""",
         )
@@ -135,5 +142,10 @@ class FakeHacknPlan : Dispatcher() {
     private fun ok(json: String) = MockResponse(body = json)
 }
 
+private const val TAGS = """[{"tagId":10,"name":"Bug","color":"#E53935"},{"tagId":11,"name":"UI","color":"1E88E5"},
+    {"tagId":12,"name":"revisar","color":"#FDD835"},{"tagId":13,"name":"Sin color","color":null}]"""
+
+private val JsonElement.id get() = jsonObject.getValue("tagId").jsonPrimitive.int
+
 /** Etiquetas con las que se creó la tarea. */
-val FakeTask.tagIds get() = request!!.getValue("tagIds").jsonArray.map { it.jsonPrimitive.int }
+val FakeTask.tagIds get() = request?.getValue("tagIds")?.jsonArray?.map { it.jsonPrimitive.int }.orEmpty()
