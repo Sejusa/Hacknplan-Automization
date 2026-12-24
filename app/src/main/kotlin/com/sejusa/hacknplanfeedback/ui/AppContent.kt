@@ -1,7 +1,6 @@
 package com.sejusa.hacknplanfeedback.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,14 +30,4 @@ fun AppContent(container: AppContainer) {
             }
         }
     }
-}
-
-@Composable
-private fun MainScreen(container: AppContainer, session: SessionState.LoggedIn) {
-    val selection by container.projects.selection.collectAsStateWithLifecycle(null)
-    SettingsScreen(
-        viewModel { SettingsViewModel(session, container.sessions, container.projects) },
-        selection,
-        Modifier.safeDrawingPadding(),
-    )
 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -27,6 +28,7 @@ private val USER = stringPreferencesKey("user")
 class SessionRepository(
     private val store: DataStore<Preferences>,
     private val cipher: KeyCipher,
+    private val notes: NoteDao,
     scope: CoroutineScope,
     private val createApi: (key: String) -> HacknPlanApi,
 ) {
@@ -41,7 +43,7 @@ class SessionRepository(
         .flowOn(Dispatchers.IO)
         .stateIn(scope, SharingStarted.Eagerly, SessionState.Loading)
 
-    /** Valida la key contra HacknPlan y, si es buena, guarda la sesión cifrada. */
+    /** Valida la key contra HacknPlan y guarda la sesión cifrada. Si es otro usuario, borra todo lo del anterior. */
     suspend fun login(pastedKey: String) {
         val key = pastedKey.trim()
         if (key.isEmpty() || key.any { it !in '!'..'~' }) {
@@ -49,8 +51,10 @@ class SessionRepository(
         }
         val user = createApi(key).me()
         val encryptedKey = withContext(Dispatchers.IO) { cipher.encrypt(key) }
+        val sameUser = store.data.first()[USER]?.let { json.decodeFromString<User>(it).id } == user.id
+        if (!sameUser) notes.deleteAll()
         store.edit {
-            it.clear()
+            if (!sameUser) it.clear()
             it[API_KEY] = encryptedKey
             it[USER] = json.encodeToString(user)
         }
@@ -59,6 +63,7 @@ class SessionRepository(
     /** Borra todo lo del usuario. No se puede cancelar a medias, aunque se cierre la pantalla. */
     suspend fun logout() = withContext(NonCancellable + Dispatchers.IO) {
         cipher.deleteKey()
+        notes.deleteAll()
         store.edit { it.clear() }
         Unit
     }

@@ -6,9 +6,11 @@ activity = "1.13.1"
 composeBom = "2026.09.00"
 coroutines = "1.11.0"
 datastore = "1.3.0"
+ksp = "2.3.16"
 lifecycle = "2.11.1"
 okhttp = "5.5.1"
 retrofit = "3.0.0"
+room = "2.8.5"
 serialization = "1.13.0"
 junit = "4.13.2"
 # Compose arrastra una versión de Espresso que no funciona a partir de Android 16
@@ -25,6 +27,8 @@ androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-mani
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-test-espresso = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "testExtJunit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }
@@ -40,4 +44,5 @@ retrofit-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-se
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
