@@ -23,18 +23,23 @@ class BoardViewModel(private val session: SessionState.LoggedIn) : ViewModel() {
     var error by mutableStateOf<String?>(null)
         private set
 
-    private var loadedBoard: Pair<Int, Int>? = null
+    private var loadedBoard: Pair<Int, Int?>? = null
     private var job: Job? = null
 
     fun load(selection: Selection) {
         val projectId = selection.data.project.id
-        val boardId = selection.board?.boardId ?: return
-        val stageId = selection.data.plannedStage?.stageId ?: return
+        val boardId = selection.board?.boardId
+        val stageId = selection.data.plannedStage?.stageId
         if (loadedBoard != projectId to boardId) tasks = null
         loadedBoard = projectId to boardId
 
         // Al cambiar rápido de tablero, la respuesta del anterior no debe pisar a la del nuevo.
         job?.cancel()
+        if (boardId == null || stageId == null) {
+            tasks = null
+            loading = false
+            return
+        }
         loading = true
         job = viewModelScope.launch {
             error = errorOf { tasks = session.api.allWorkItems(projectId, boardId, stageId).toList() }

@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentDataType
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -40,7 +43,8 @@ fun LoginScreen(viewModel: LoginViewModel) {
         OutlinedTextField(
             value = viewModel.key,
             onValueChange = { viewModel.key = it },
-            modifier = Modifier.fillMaxWidth(),
+            // Sin autorrelleno: le pasaría la key a un gestor de contraseñas externo.
+            modifier = Modifier.fillMaxWidth().semantics { contentDataType = ContentDataType.None },
             label = { Text("API key") },
             supportingText = { Text(viewModel.error ?: "Se guarda cifrada en este móvil.") },
             isError = viewModel.error != null,

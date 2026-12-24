@@ -27,10 +27,6 @@ class SettingsViewModel(
     var error by mutableStateOf<String?>(null)
         private set
 
-    init {
-        loadProjects()
-    }
-
     fun loadProjects() = whileLoading {
         openProjects = session.api.projects().filter { it.closingDate == null }.sortedBy { it.name.lowercase() }
     }

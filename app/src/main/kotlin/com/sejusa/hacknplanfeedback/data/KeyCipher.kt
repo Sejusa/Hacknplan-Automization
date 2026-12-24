@@ -39,7 +39,9 @@ class KeyCipher {
         null
     }
 
-    fun deleteKey() = keyStore().deleteEntry(ALIAS)
+    fun deleteKey() {
+        keyStore().deleteEntry(ALIAS)
+    }
 
     private fun keyStore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 

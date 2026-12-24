@@ -10,7 +10,9 @@ private const val REVIEW_TAG = "Revisar"
 private const val PLANNED_STAGE = "Planned"
 
 @Serializable
-data class User(val id: Int, val username: String = "", val name: String = "")
+data class User(val id: Int, val username: String = "", val name: String = "") {
+    val displayName get() = name.ifBlank { username }
+}
 
 @Serializable
 data class Project(

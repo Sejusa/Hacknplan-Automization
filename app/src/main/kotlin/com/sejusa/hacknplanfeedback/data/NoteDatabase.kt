@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 
 /** Nota que aún no es una tarea en Planned. Se borra del móvil en cuanto lo es. */
 @Entity
@@ -27,10 +28,16 @@ data class Note(
     val attemptedAt: Long? = null,
     /** Tarea ya creada: solo falta moverla a Planned. */
     val workItemId: Int? = null,
-)
+) {
+    /** Solo si es seguro que no existe ya como tarea: corregirla entonces no puede duplicar nada. */
+    val canBeEdited get() = attemptedAt == null && workItemId == null
+}
 
 @Dao
 interface NoteDao {
+    @Query("SELECT * FROM Note ORDER BY id")
+    fun all(): Flow<List<Note>>
+
     @Query("SELECT * FROM Note WHERE id = :id")
     suspend fun get(id: Long): Note?
 

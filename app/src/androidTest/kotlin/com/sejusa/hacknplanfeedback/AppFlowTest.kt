@@ -1,7 +1,11 @@
 package com.sejusa.hacknplanfeedback
 
+import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -113,8 +117,31 @@ class AppFlowTest {
     }
 
     @Test
+    fun reintentarUnBorrador() {
+        login()
+        waitFor("Mi Juego")
+        compose.onNodeWithText("Mi Juego").performClick()
+        waitFor("Sprint 2")
+        compose.onNodeWithText("Categoría").performClick()
+        compose.onNodeWithText("Art").performClick()
+
+        hacknPlan.onCreate = OnCreate.CreateButLoseResponse
+        compose.onNodeWithText("Título").performTextInput("Sin respuesta")
+        press("Enviar")
+        waitFor("Borradores: 1")
+
+        hacknPlan.onCreate = OnCreate.Create
+        press("Reintentar")
+        waitFor("Enviadas: 1.")
+        compose.onNodeWithText("Borradores: 1").assertDoesNotExist()
+        assertEquals("Sin respuesta", hacknPlan.tasks.single().title)
+    }
+
+    @Test
     fun entrarYCerrarSesion() {
         waitFor("API key")
+        val withoutAutofill = SemanticsMatcher.expectValue(SemanticsProperties.ContentDataType, ContentDataType.None)
+        compose.onNodeWithText("API key").assert(withoutAutofill)
         compose.onNodeWithText("API key").performTextInput("mala")
         press("Entrar")
         waitFor("HacknPlan no acepta la API key. Comprueba que está completa y que no la has revocado.")
