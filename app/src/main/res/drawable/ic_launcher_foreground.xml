@@ -1,15 +1,21 @@
+<!-- La katana del logo de Roninraver, más ancha para que se distinga a tamaño de icono. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:viewportHeight="108"
+    tools:ignore="VectorPath">
     <group
-        android:scaleX="2"
-        android:scaleY="2"
-        android:translateX="30"
-        android:translateY="31">
+        android:pivotX="480.4"
+        android:pivotY="203"
+        android:rotation="45"
+        android:scaleX="0.42"
+        android:scaleY="0.165"
+        android:translateX="-426.4"
+        android:translateY="-149">
         <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M20,2H4c-1.1,0 -1.99,0.9 -1.99,2L2,22l4,-4h14c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM6,14v-2.47l6.88,-6.88c0.2,-0.2 0.51,-0.2 0.71,0l1.77,1.77c0.2,0.2 0.2,0.51 0,0.71L8.47,14H6zM18,14h-7.5l2,-2H18v2z" />
+            android:fillColor="#1AFF8C"
+            android:pathData="M489.4 122Q489.4 137.4 489.3 152.8Q489.2 168.1 489.1 183.5Q488.8 198.9 488.6 214.3Q488.3 229.6 488 245Q487.6 260.4 487.2 275.8Q486.7 291.1 486.2 306.5Q485.7 321.9 485.1 337.3Q484.4 352.6 483.8 368Q475.6 382 467.4 396Q468.6 382 469.8 368Q470.4 352.6 471.1 337.3Q471.7 321.9 472.2 306.5Q472.7 291.1 473.2 275.8Q473.6 260.4 474 245Q474.3 229.6 474.6 214.3Q474.8 198.9 475.1 183.5Q475.2 168.1 475.3 152.8Q475.4 137.4 475.4 122Q482.4 122 489.4 122ZM454.4 115.5Q458.4 113.3 462.4 111Q480.4 111 498.4 111Q502.4 113.3 506.4 115.5Q502.4 117.8 498.4 120Q480.4 120 462.4 120Q458.4 117.8 454.4 115.5ZM471.3 105Q480.2 101.5 489.2 98Q489.3 103 489.3 108Q480.3 108 471.3 108Q471.3 106.5 471.3 105ZM470.9 87Q479.8 83.5 488.7 80Q488.9 85.5 489 91Q480.1 94.5 471.2 98Q471.1 92.5 470.9 87ZM470.4 69Q479.2 65.5 488.1 62Q488.3 67.5 488.5 73Q479.6 76.5 470.7 80Q470.6 74.5 470.4 69ZM469.5 51Q478.3 47.5 487.1 44Q487.4 49.5 487.7 55Q478.9 58.5 470.1 62Q469.8 56.5 469.5 51ZM468.4 33Q477.2 29.5 486 26Q486.3 31.5 486.7 37Q477.9 40.5 469.1 44Q468.8 38.5 468.4 33ZM467.1 15Q468.9 12.5 470.7 10Q475.7 10 480.7 10Q482.9 12.5 485.1 15Q485.3 17 485.4 19Q476.7 22.5 468 26Q467.6 20.5 467.1 15Z" />
     </group>
 </vector>
