@@ -23,6 +23,11 @@ android {
     buildFeatures {
         compose = true
     }
+    // El HacknPlan simulado sirve para los tests unitarios y para los del emulador.
+    sourceSets {
+        named("test") { kotlin.directories += "src/sharedTest/kotlin" }
+        named("androidTest") { kotlin.directories += "src/sharedTest/kotlin" }
+    }
 }
 
 dependencies {

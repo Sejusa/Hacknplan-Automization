@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
 import com.sejusa.hacknplanfeedback.data.HACKNPLAN_URL
 import com.sejusa.hacknplanfeedback.data.KeyCipher
+import com.sejusa.hacknplanfeedback.data.ProjectRepository
 import com.sejusa.hacknplanfeedback.data.SessionRepository
 import com.sejusa.hacknplanfeedback.data.createApi
 import java.io.File
@@ -31,4 +32,5 @@ class AppContainer(context: Context, baseUrl: String = HACKNPLAN_URL, dir: File 
     ) { File(dir, "sesion.preferences_pb") }
 
     val sessions = SessionRepository(store, KeyCipher(), scope) { key -> createApi(key, baseUrl) }
+    val projects = ProjectRepository(store)
 }

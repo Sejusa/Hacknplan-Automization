@@ -35,7 +35,7 @@ class SessionRepositoryTest {
     private fun repository(job: Job): SessionRepository {
         val scope = CoroutineScope(Dispatchers.IO + job)
         return SessionRepository(PreferenceDataStoreFactory.create(scope = scope) { file }, KeyCipher(), scope) { key ->
-            object : HacknPlanApi {
+            object : HacknPlanApi by createApi(key) {
                 override suspend fun me() =
                     if (key == KEY) User(7, "ana", "Ana") else throw UserError("key rechazada")
             }

@@ -39,6 +39,15 @@ class HacknPlanApiTest {
     }
 
     @Test
+    fun `espera y repite cuando HacknPlan pide calma`() = runBlocking {
+        server.enqueue(MockResponse(code = 429))
+        server.enqueue(MockResponse(body = "[]"))
+
+        assertEquals(emptyList<Project>(), api.projects())
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
     fun `los errores no enseñan la key`() = runBlocking {
         for (code in listOf(401, 403, 500)) {
             server.enqueue(MockResponse(code = code, body = "k3y"))
