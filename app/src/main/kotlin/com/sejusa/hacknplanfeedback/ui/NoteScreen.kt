@@ -125,7 +125,7 @@ private fun NoteFields(viewModel: NoteViewModel, selection: Selection, titleFocu
         }
         val pending by viewModel.pending.collectAsStateWithLifecycle()
         val drafts = pending.filter { it.id !in viewModel.sending }
-        if (drafts.isNotEmpty()) DraftList(viewModel, drafts)
+        if (drafts.isNotEmpty()) DraftList(viewModel, drafts, data)
     }
 }
 
