@@ -2,6 +2,8 @@ package com.sejusa.hacknplanfeedback.data
 
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import retrofit2.HttpException
@@ -69,17 +71,12 @@ class NoteRepository(private val dao: NoteDao) {
     /** Busca, de la más nueva a la más antigua, la tarea que pudo crear un envío que se quedó sin respuesta. */
     private suspend fun findCreated(note: Note, session: SessionState.LoggedIn): WorkItem? {
         val oldest = Instant.ofEpochMilli(note.attemptedAt ?: return null) - CLOCK_MARGIN
-        var offset = 0
-        while (true) {
-            val page = session.api.workItems(note.projectId, offset)
-            for (item in page.items) {
-                if (item.createdAt?.isBefore(oldest) == true) return null
-                val mine = item.user == null || item.user.id == session.user.id
-                if (mine && item.title.trim() == note.title && item.description.sameTextAs(note.description)) return item
+        return session.api.allWorkItems(note.projectId)
+            .takeWhile { it.createdAt?.isBefore(oldest) != true }
+            .firstOrNull {
+                val mine = it.user == null || it.user.id == session.user.id
+                mine && it.title.trim() == note.title && it.description.sameTextAs(note.description)
             }
-            offset += page.items.size
-            if (page.items.isEmpty() || offset >= page.totalCount) return null
-        }
     }
 
     private fun String.sameTextAs(other: String) = replace("\r\n", "\n").trim() == other

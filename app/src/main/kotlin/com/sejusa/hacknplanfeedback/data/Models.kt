@@ -66,7 +66,9 @@ data class WorkItem(
     val workItemId: Int,
     val title: String = "",
     val description: String = "",
+    val category: Category? = null,
     val stage: Stage? = null,
+    val tags: List<Tag> = emptyList(),
     val user: User? = null,
     val creationDate: String? = null,
 ) {

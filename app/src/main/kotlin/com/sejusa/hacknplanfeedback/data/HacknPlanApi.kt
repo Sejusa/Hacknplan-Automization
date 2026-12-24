@@ -1,5 +1,7 @@
 package com.sejusa.hacknplanfeedback.data
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -43,7 +45,12 @@ interface HacknPlanApi {
 
     /** De la más nueva a la más antigua. HacknPlan devuelve como mucho 100 por página. */
     @GET("v0/projects/{projectId}/workitems?sortField=id&sortMode=desc&limit=100")
-    suspend fun workItems(@Path("projectId") projectId: Int, @Query("offset") offset: Int): WorkItemPage
+    suspend fun workItems(
+        @Path("projectId") projectId: Int,
+        @Query("offset") offset: Int,
+        @Query("boardId") boardId: Int?,
+        @Query("stageId") stageId: Int?,
+    ): WorkItemPage
 
     @POST("v0/projects/{projectId}/workitems")
     suspend fun createWorkItem(@Path("projectId") projectId: Int, @Body workItem: NewWorkItem): WorkItem
@@ -54,6 +61,16 @@ interface HacknPlanApi {
         @Path("workItemId") workItemId: Int,
         @Body stage: StageChange,
     )
+}
+
+/** Todas las tareas, de la más nueva a la más antigua. Solo pide otra página si se sigue leyendo. */
+fun HacknPlanApi.allWorkItems(projectId: Int, boardId: Int? = null, stageId: Int? = null): Flow<WorkItem> = flow {
+    var offset = 0
+    do {
+        val page = workItems(projectId, offset, boardId, stageId)
+        page.items.forEach { emit(it) }
+        offset += page.items.size
+    } while (page.items.isNotEmpty() && offset < page.totalCount)
 }
 
 internal val json = Json {
