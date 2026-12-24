@@ -1,14 +1,13 @@
 # HacknPlan Feedback
 
-Android app to jot down feedback during a playtest and turn it into HacknPlan tasks.
+Android app to jot down feedback during a playtest and turn it into HacknPlan tasks. Unofficial: not affiliated with HacknPlan.
 
 ## Install
 
 Requires Android 8 or later.
 
-1. On your phone, sign in to GitHub and download the `.apk` from the
-   [latest release](https://github.com/Sejusa/Hacknplan-Automization/releases/latest). The repository is private: if you
-   get a 404 error, ask for access.
+1. On your phone, download the `.apk` from the
+   [latest release](https://github.com/Sejusa/Hacknplan-Automization/releases/latest).
 2. Open the downloaded file. Android will ask for permission to install unknown apps: allow it.
 3. On the HacknPlan website, create your own API key under **your avatar > Settings > API > Create**, with the
    *Projects Read*, *Work Items Read* and *Work Items Write* scopes. Copy it right away: it is only shown once.
