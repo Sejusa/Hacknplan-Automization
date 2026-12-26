@@ -1,6 +1,8 @@
 package com.sejusa.hacknplanfeedback.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -137,6 +139,21 @@ class SessionRepositoryTest {
         byLeo.login("de-otro")
         assertNull(notes.get(noteId))
         other.cancelAndJoin()
+    }
+
+    @Test
+    fun unUsuarioGuardadoConOtroFormatoPideEntrarOtraVez() = runBlocking {
+        sessions.login(KEY)
+        sessions.loggedIn()
+        job.cancelAndJoin()
+        val oldVersion = Job()
+        PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + oldVersion)) { file }
+            .edit { it[stringPreferencesKey("user")] = "{}" }
+        oldVersion.cancelAndJoin()
+
+        val restarted = Job()
+        assertEquals(SessionState.LoggedOut, repository(restarted).settled())
+        restarted.cancelAndJoin()
     }
 
     @Test

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
 import com.sejusa.hacknplanfeedback.R
 import com.sejusa.hacknplanfeedback.data.Tag
 
@@ -59,7 +60,7 @@ fun TagLabel(tag: Tag) {
 @Composable
 private fun tagColor(tag: Tag): Color = remember(tag.color) {
     try {
-        tag.color?.let { Color(android.graphics.Color.parseColor("#" + it.removePrefix("#"))) }
+        tag.color?.let { Color("#${it.removePrefix("#")}".toColorInt()) }
     } catch (_: IllegalArgumentException) {
         null
     }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 
 sealed interface SessionState {
     data object Loading : SessionState
@@ -34,12 +35,12 @@ class SessionRepository(
     private val createApi: (key: String) -> HacknPlanApi,
 ) {
     val state: StateFlow<SessionState> = store.data
-        .map { it[API_KEY] to it[USER] }
+        .map { it[API_KEY] to it.user() }
         .distinctUntilChanged()
         .map { (encryptedKey, user) ->
             val key = encryptedKey?.let(cipher::decrypt)
             if (key == null || user == null) SessionState.LoggedOut
-            else SessionState.LoggedIn(json.decodeFromString(user), createApi(key), encryptedKey.hashCode())
+            else SessionState.LoggedIn(user, createApi(key), encryptedKey.hashCode())
         }
         .flowOn(Dispatchers.IO)
         .stateIn(scope, SharingStarted.Eagerly, SessionState.Loading)
@@ -59,7 +60,7 @@ class SessionRepository(
             throw UserError("Esa API key es de ${user.displayName}. Para entrar con otro usuario, cierra antes la sesión.")
         }
         val encryptedKey = withContext(Dispatchers.IO) { cipher.encrypt(key) }
-        val sameUser = store.data.first()[USER]?.let { json.decodeFromString<User>(it).id } == user.id
+        val sameUser = store.data.first().user()?.id == user.id
         if (!sameUser) notes.deleteAll()
         store.edit {
             if (!sameUser) it.clear()
@@ -74,4 +75,11 @@ class SessionRepository(
         store.edit { it.clear() }
         cipher.deleteKey()
     }
+}
+
+/** Null también si lo guardó una versión de la app con otro formato: basta con volver a entrar. */
+private fun Preferences.user(): User? = try {
+    this[USER]?.let { json.decodeFromString<User>(it) }
+} catch (_: SerializationException) {
+    null
 }

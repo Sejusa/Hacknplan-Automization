@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -13,8 +14,8 @@ android {
         applicationId = "com.sejusa.hacknplanfeedback"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -35,6 +36,11 @@ android {
         named("test") { kotlin.directories += "src/sharedTest/kotlin" }
         named("androidTest") { kotlin.directories += "src/sharedTest/kotlin" }
     }
+}
+
+// Se versionan: sin el esquema anterior no se puede probar una migración, y los borradores se perderían.
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {

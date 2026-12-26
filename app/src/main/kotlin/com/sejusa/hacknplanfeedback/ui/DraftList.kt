@@ -19,10 +19,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sejusa.hacknplanfeedback.data.Note
+import com.sejusa.hacknplanfeedback.data.ProjectData
 
 /** Notas que no se han podido enviar. */
 @Composable
-fun DraftList(viewModel: NoteViewModel, drafts: List<Note>) {
+fun DraftList(viewModel: NoteViewModel, drafts: List<Note>, data: ProjectData) {
     var deleting by remember { mutableStateOf<Note?>(null) }
 
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -30,17 +31,23 @@ fun DraftList(viewModel: NoteViewModel, drafts: List<Note>) {
         TextButton(viewModel::retry, enabled = viewModel.sending.isEmpty()) { Text("Reintentar") }
     }
     drafts.forEach { note ->
+        val sameProject = note.projectId == data.project.id
+        val error = viewModel.errors[note.id]
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
                 Text(note.title, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    if (note.workItemId != null) "Ya es la tarea #${note.workItemId}. Solo falta moverla a Planned."
-                    else viewModel.errors[note.id] ?: "Sin enviar.",
+                    listOfNotNull(
+                        note.workItemId?.let { "Ya es la tarea #$it. Solo falta moverla a Planned." },
+                        error ?: "Sin enviar.".takeIf { note.workItemId == null },
+                        "Es de otro proyecto: para corregirla, elígelo antes en Ajustes."
+                            .takeIf { note.canBeEdited && !sameProject },
+                    ).joinToString(" "),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Row(Modifier.align(Alignment.End)) {
-                    if (note.canBeEdited) {
-                        TextButton({ viewModel.edit(note) }, enabled = viewModel.form.isEmpty) { Text("Corregir") }
+                    if (note.canBeEdited && sameProject) {
+                        TextButton({ viewModel.edit(note, data) }, enabled = viewModel.form.isEmpty) { Text("Corregir") }
                     }
                     TextButton({ deleting = note }) { Text("Borrar") }
                 }
