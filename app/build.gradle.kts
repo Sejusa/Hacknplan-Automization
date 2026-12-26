@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 android {
@@ -35,6 +36,11 @@ android {
         named("test") { kotlin.directories += "src/sharedTest/kotlin" }
         named("androidTest") { kotlin.directories += "src/sharedTest/kotlin" }
     }
+}
+
+// Se versionan: sin el esquema anterior no se puede probar una migración, y los borradores se perderían.
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {

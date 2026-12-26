@@ -20,18 +20,22 @@ import com.sejusa.hacknplanfeedback.data.SessionState
 fun AppContent(container: AppContainer) {
     val form = viewModel { NoteForm(createSavedStateHandle()) }
     val session by container.sessions.state.collectAsStateWithLifecycle()
+    val style by container.styles.style.collectAsStateWithLifecycle(null)
 
-    Surface(Modifier.fillMaxSize()) {
-        when (val current = session) {
-            SessionState.Loading -> {}
-            SessionState.LoggedOut -> {
-                LaunchedEffect(Unit) { form.clear() }
-                LoginScreen(viewModel { LoginViewModel(container.sessions) })
-            }
-            is SessionState.LoggedIn -> key(current.id) {
-                // Estos ViewModel duran lo que la sesión: al cerrarla no queda nada de ella en memoria.
-                CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
-                    MainScreen(container, current, form)
+    // Hasta leer el estilo del disco no se pinta nada: si no, el inicial parpadearía antes que el elegido.
+    AppTheme(style ?: return) {
+        Surface(Modifier.fillMaxSize()) {
+            when (val current = session) {
+                SessionState.Loading -> {}
+                SessionState.LoggedOut -> {
+                    LaunchedEffect(Unit) { form.clear() }
+                    LoginScreen(viewModel { LoginViewModel(container.sessions) })
+                }
+                is SessionState.LoggedIn -> key(current.id) {
+                    // Estos ViewModel duran lo que la sesión: al cerrarla no queda nada de ella en memoria.
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+                        MainScreen(container, current, form)
+                    }
                 }
             }
         }

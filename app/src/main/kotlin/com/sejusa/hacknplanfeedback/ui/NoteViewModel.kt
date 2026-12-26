@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -99,9 +98,10 @@ class NoteViewModel(
             }
             saving = false
             if (message != null) return@launch
-            var workItemId: Int? = null
-            val error = deliver(noteId) { workItemId = notes.send(noteId, session, data) }
-            message = if (error == null) "Tarea #$workItemId creada en Planned." else "$error La nota queda en borradores."
+            val error = deliver(noteId) {
+                notes.send(noteId, session, data)?.let { message = "Tarea #$it creada en Planned." }
+            }
+            if (error != null) message = "$error La nota queda en borradores."
         }
     }
 
@@ -116,9 +116,10 @@ class NoteViewModel(
                 for (note in group) {
                     val error = deliver(note.id) {
                         val current = data ?: projects.load(session.api, projectId).also { data = it }
-                        notes.send(note.id, session, current)
+                        // Null si se ha retirado mientras tanto para corregirla: no se ha enviado.
+                        if (notes.send(note.id, session, current) != null) sent++
                     }
-                    if (error == null) sent++ else lastError = error
+                    if (error != null) lastError = error
                     // Si no se ha podido ni leer el proyecto, con las demás pasaría igual.
                     if (data == null) break
                 }
@@ -131,13 +132,14 @@ class NoteViewModel(
         viewModelScope.launch { notes.delete(note) }
     }
 
-    /** Devuelve al formulario una nota que HacknPlan ha rechazado. */
-    fun edit(note: Note) {
+    /** Devuelve al formulario, con su tablero y su categoría, una nota de este proyecto que HacknPlan ha rechazado. */
+    fun edit(note: Note, data: ProjectData) {
         form.title = note.title
         form.description = note.description
+        form.tagIds = note.tagIds.toSet()
         viewModelScope.launch {
-            val sameProject = projects.selection.first()?.data?.project?.id == note.projectId
-            form.tagIds = if (sameProject) note.tagIds.toSet() else emptySet()
+            data.boards.find { it.boardId == note.boardId }?.let { projects.selectBoard(it) }
+            data.categories.find { it.categoryId == note.categoryId }?.let { projects.selectCategory(it) }
             notes.delete(note)
         }
     }

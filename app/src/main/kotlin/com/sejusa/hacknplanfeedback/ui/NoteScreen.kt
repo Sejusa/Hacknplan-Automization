@@ -60,8 +60,9 @@ fun NoteScreen(
                 titleFocus.requestFocus()
             },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            shape = buttonShape,
         ) {
-            Text("Enviar")
+            Text("Enviar", style = choiceTextStyle)
         }
     }
 }
@@ -125,7 +126,7 @@ private fun NoteFields(viewModel: NoteViewModel, selection: Selection, titleFocu
         }
         val pending by viewModel.pending.collectAsStateWithLifecycle()
         val drafts = pending.filter { it.id !in viewModel.sending }
-        if (drafts.isNotEmpty()) DraftList(viewModel, drafts)
+        if (drafts.isNotEmpty()) DraftList(viewModel, drafts, data)
     }
 }
 

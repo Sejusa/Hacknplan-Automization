@@ -11,8 +11,10 @@ Android app to jot down feedback during a playtest and turn it into HacknPlan ta
 - **Quick notes:** title, tags and send. The task is created in Planned.
 - **Works offline:** unsent notes are kept as drafts, and retrying never duplicates a task.
 - **Private:** your API key is encrypted on your phone with AES-GCM and Android Keystore.
+- **Two styles:** the look of our game, Roninraver, or your phone's own colours. Switch under *Ajustes > Estilo*.
 
 Built with Kotlin, Jetpack Compose, Material 3, Room and Retrofit. The interface is in Spanish.
+Fonts: Pirata One and Saira Semi Condensed, both under the SIL Open Font License 1.1.
 
 ## Install
 

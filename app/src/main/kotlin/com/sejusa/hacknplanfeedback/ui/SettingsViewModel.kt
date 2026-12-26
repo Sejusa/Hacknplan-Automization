@@ -9,6 +9,8 @@ import com.sejusa.hacknplanfeedback.data.Project
 import com.sejusa.hacknplanfeedback.data.ProjectRepository
 import com.sejusa.hacknplanfeedback.data.SessionRepository
 import com.sejusa.hacknplanfeedback.data.SessionState
+import com.sejusa.hacknplanfeedback.data.Style
+import com.sejusa.hacknplanfeedback.data.StyleRepository
 import com.sejusa.hacknplanfeedback.data.errorOf
 import kotlinx.coroutines.launch
 
@@ -16,6 +18,7 @@ class SettingsViewModel(
     private val session: SessionState.LoggedIn,
     private val sessions: SessionRepository,
     private val projects: ProjectRepository,
+    private val styles: StyleRepository,
 ) : ViewModel() {
     val user = session.user
 
@@ -32,6 +35,10 @@ class SettingsViewModel(
     }
 
     fun select(project: Project) = whileLoading { projects.select(session.api, project.id) }
+
+    fun select(style: Style) {
+        viewModelScope.launch { styles.select(style) }
+    }
 
     fun logout() {
         viewModelScope.launch { sessions.logout() }

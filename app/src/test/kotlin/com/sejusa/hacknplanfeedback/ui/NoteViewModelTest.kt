@@ -117,17 +117,40 @@ class NoteViewModelTest {
     }
 
     @Test
-    fun `una nota rechazada se puede corregir en el formulario`() = runBlocking {
+    fun `una nota rechazada vuelve al formulario con su tablero y su categoria`() = runBlocking {
         hacknPlan.onCreate = OnCreate.Reject
         writeNote()
         viewModel.send(withCategory())
         message()
+        viewModel.selectBoard(selection.data.boards.single { it.name == "Sprint 1" })
+        viewModel.selectCategory(selection.data.categories.single { it.name == "Art" })
 
-        viewModel.edit(dao.notes.values.single())
+        viewModel.edit(dao.notes.values.single(), selection.data)
 
         assertEquals("Salto roto", form.title)
         assertEquals(setOf(10), form.tagIds)
+        val restored = projects.selection.first()!!
+        assertEquals("Sprint 2", restored.board?.name)
+        assertEquals("Programming", restored.category?.name)
         assertTrue(dao.notes.isEmpty())
+    }
+
+    @Test
+    fun `una nota retirada para corregirla durante el reintento no cuenta como enviada`() = runBlocking {
+        hacknPlan.onCreate = OnCreate.Reject
+        for (title in listOf("Uno", "Dos")) {
+            writeNote(title)
+            viewModel.send(withCategory())
+            message()
+        }
+        hacknPlan.onCreate = OnCreate.Create
+
+        viewModel.retry()
+        viewModel.edit(dao.notes.values.last(), selection.data)
+
+        assertEquals("Enviadas: 1.", message())
+        assertEquals(listOf("Uno"), hacknPlan.tasks.map { it.title })
+        assertEquals("Dos", form.title)
     }
 
     @Test

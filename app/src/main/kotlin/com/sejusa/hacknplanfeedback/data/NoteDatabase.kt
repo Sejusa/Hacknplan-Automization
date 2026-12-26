@@ -62,7 +62,7 @@ class IdsConverter {
     fun toIds(text: String): List<Int> = text.split(",").filter { it.isNotEmpty() }.map { it.toInt() }
 }
 
-@Database(entities = [Note::class], version = 1, exportSchema = false)
+@Database(entities = [Note::class], version = 1)
 @TypeConverters(IdsConverter::class)
 abstract class NoteDatabase : RoomDatabase() {
     abstract fun notes(): NoteDao
